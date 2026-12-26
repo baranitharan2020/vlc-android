@@ -1,0 +1,35 @@
+# Builds an installable debug APK of VLC for Android with the VLC Wrapped patch.
+# Mirrors VideoLAN's "continuous-app-build" GitLab job: app code only,
+# using the published libVLC / medialibrary artifacts, so no native build.
+name: Build VLC Wrapped APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    container:
+      image: registry.videolan.org/vlc-debian-android-3.0:20260701183656
+      options: --user root
+    steps:
+      - uses: actions/checkout@v4
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Apply VLC Wrapped patch
+        run: |
+          cat wrapped-patch/part* | base64 -d | gunzip > /tmp/vlc-wrapped.patch
+          sha256sum /tmp/vlc-wrapped.patch
+          git apply /tmp/vlc-wrapped.patch
+      - name: Fetch Remote Access web UI
+        run: ./buildsystem/compile-remoteaccess.sh --download
+      - name: Set up Gradle and local.properties
+        run: ./buildsystem/compile.sh --init
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VLC-Wrapped-debug-apk
+          path: application/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
