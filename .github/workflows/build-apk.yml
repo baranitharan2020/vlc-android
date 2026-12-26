@@ -16,7 +16,7 @@ jobs:
       options: --user root
     steps:
       - uses: actions/checkout@v4
-      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE" && git config --global user.email ci@example.com && git config --global user.name CI
       - name: Apply VLC Wrapped patch
         run: |
           cat wrapped-patch/part* | base64 -d | gunzip > /tmp/vlc-wrapped.patch
